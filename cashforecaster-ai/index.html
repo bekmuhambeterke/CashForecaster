@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CashForecaster.ai — Predictive Liquidity Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0c12;
+      --sidebar: #0f1117;
+      --card: #13161f;
+      --border: #1e2130;
+      --primary: #00d4aa;
+      --secondary: #0099ff;
+      --critical: #ff4757;
+      --warning: #ffa502;
+      --success: #00d4aa;
+      --excess: #a855f7;
+      --text: #ffffff;
+      --text-muted: #8892a4;
+      --nav-muted: #94a3b8;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --transition: 0.2s ease;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 10% 20%, rgba(0, 212, 170, 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 10%, rgba(0, 153, 255, 0.06) 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      display: flex;
+    }
+    .card, .alert-btn, .recalc-btn, .sidebar-nav a, tbody tr, .kpi-card {
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--transition), box-shadow var(--transition);
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: var(--bg); }
+    *::-webkit-scrollbar-thumb { background: #2a3040; border-radius: 8px; }
+    *::-webkit-scrollbar-thumb:hover { background: #3a4258; }
+
+    /* —— Sidebar —— */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 240px;
+      height: 100vh;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      padding: 0 8px;
+      margin-bottom: 4px;
+    }
+    .sidebar-tagline {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding: 0 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .sidebar-nav {
+      list-style: none;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--nav-muted);
+      text-decoration: none;
+    }
+    .sidebar-nav a:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: #c8d0dc;
+    }
+    .sidebar-nav a.active {
+      background: linear-gradient(135deg, #00d4aa, #0099ff);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0, 212, 170, 0.25);
+    }
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: auto;
+    }
+    .sidebar-user-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .sidebar-user span {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* —— Main shell —— */
+    .main {
+      margin-left: 240px;
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 28px 32px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-greeting h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+    .header-greeting p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 16px;
+      min-width: 220px;
+    }
+    .search-bar input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    .search-bar input::placeholder { color: var(--text-muted); }
+    .search-icon { color: var(--text-muted); font-size: 0.9rem; }
+    .notif-btn {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .notif-btn::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      background: var(--critical);
+      border-radius: 50%;
+      border: 2px solid var(--card);
+    }
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.5); }
+      50% { opacity: 0.85; box-shadow: 0 0 0 6px rgba(0, 212, 170, 0); }
+    }
+    .live-badge strong { color: var(--success); font-weight: 600; }
+
+    .app {
+      padding: 24px 32px 40px;
+      flex: 1;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes barFill {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    #app > section,
+    #app > .recalc-wrap,
+    #app > footer {
+      animation: slideUp 0.55s ease backwards;
+    }
+    #app > section:nth-child(1) { animation-delay: 0.05s; }
+    #app > section:nth-child(2) { animation-delay: 0.12s; }
+    #app > section:nth-child(3) { animation-delay: 0.19s; }
+    #app > section:nth-child(4) { animation-delay: 0.26s; }
+    #app > section:nth-child(5) { animation-delay: 0.33s; }
+    #app > section:nth-child(6) { animation-delay: 0.4s; }
+    #app > section:nth-child(7) { animation-delay: 0.47s; }
+    #app > .recalc-wrap { animation-delay: 0.54s; }
+    #app > footer { animation-delay: 0.6s; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 1200px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-card {
+      position: relative;
+      padding: 24px 24px 24px 88px;
+      min-height: 130px;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      line-height: 40px;
+      text-align: center;
+    }
+    .kpi-card::after {
+      content: '⋮';
+      position: absolute;
+      top: 22px;
+      right: 20px;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      opacity: 0.6;
+    }
+    .kpi-grid .kpi-card:nth-child(1)::before { content: '💼'; background: rgba(0, 153, 255, 0.15); }
+    .kpi-grid .kpi-card:nth-child(2)::before { content: '⏳'; background: rgba(255, 165, 2, 0.15); }
+    .kpi-grid .kpi-card:nth-child(3)::before { content: '🚨'; background: rgba(255, 71, 87, 0.15); }
+    .kpi-grid .kpi-card:nth-child(4)::before { content: '💡'; background: rgba(168, 85, 247, 0.15); }
+    .kpi-card .label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .kpi-card .value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff !important;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .kpi-card .sub {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .kpi-green .sub {
+      background: rgba(0, 212, 170, 0.125);
+      color: var(--primary);
+    }
+    .kpi-green .sub::before { content: '↑ '; }
+    .kpi-blue .sub {
+      background: rgba(136, 146, 164, 0.15);
+      color: var(--text-muted);
+    }
+    .kpi-red .sub,
+    .kpi-amber .sub {
+      background: rgba(255, 71, 87, 0.125);
+      color: var(--critical);
+    }
+    .kpi-purple .sub {
+      background: rgba(0, 212, 170, 0.125);
+      color: var(--primary);
+    }
+    .kpi-purple .sub::before { content: '↑ '; }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 1100px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .section-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .chart-wrap { padding: 24px; }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .chart-toggles {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .chart-toggles button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chart-toggles button.active {
+      background: var(--primary);
+      color: #0a0c12;
+    }
+    .chart-toggles button:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .chart-legend-static {
+      display: flex;
+      gap: 20px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .chart-legend-static span { display: flex; align-items: center; gap: 6px; }
+    .legend-dot-teal {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 8px rgba(0, 212, 170, 0.6);
+    }
+    .legend-dot-band {
+      width: 14px;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(0, 212, 170, 0.2);
+    }
+    #chartLegend { display: none !important; }
+    .chart-svg {
+      width: 100%;
+      height: 280px;
+      display: block;
+    }
+    #forecastChart polyline[fill="none"] {
+      stroke: #00d4aa !important;
+      stroke-width: 2.5px !important;
+      filter: drop-shadow(0 0 6px rgba(0, 212, 170, 0.55));
+    }
+    #forecastChart polygon {
+      fill: rgba(0, 212, 170, 0.08) !important;
+    }
+    #forecastChart line[stroke-dasharray="6,4"] {
+      stroke: #ff4757 !important;
+    }
+    #forecastChart text[fill="#ef4444"] { fill: #ff4757 !important; }
+    #forecastChart line[stroke="#2a3050"] { stroke: #1e2130 !important; }
+    #forecastChart rect[fill*="148,163,184"] { fill: rgba(30, 33, 48, 0.8) !important; }
+    #forecastChart .risk-point {
+      fill: #ff4757 !important;
+      stroke: #fff !important;
+      filter: drop-shadow(0 0 8px rgba(255, 71, 87, 0.8));
+    }
+    #forecastChart text { fill: var(--text-muted) !important; }
+    .risk-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: rgba(255, 71, 87, 0.1);
+      border: 1px solid rgba(255, 71, 87, 0.3);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #ff8a96;
+    }
+    .risk-banner.hidden { display: none; }
+    .alerts-panel {
+      padding: 24px;
+      max-height: 780px;
+      overflow-y: auto;
+    }
+    .alert-card {
+      padding: 18px;
+      margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      border-left: 3px solid;
+    }
+    .alert-card.critical { border-left-color: var(--critical); }
+    .alert-card.warning { border-left-color: var(--warning); }
+    .alert-card.excess { border-left-color: var(--excess); }
+    .badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+      float: right;
+    }
+    .badge-critical { background: rgba(255, 71, 87, 0.2); color: var(--critical); }
+    .badge-warning { background: rgba(255, 165, 2, 0.2); color: var(--warning); }
+    .badge-excess { background: rgba(168, 85, 247, 0.2); color: var(--excess); }
+    .alert-bank {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #fff;
+      clear: both;
+      padding-right: 80px;
+    }
+    .alert-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+    .alert-meta strong {
+      color: var(--critical);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .alert-card.critical .alert-meta:nth-of-type(2) strong { color: var(--critical); }
+    .alert-card.excess .alert-meta strong { color: var(--excess); }
+    .alert-card .alert-meta:nth-of-type(3),
+    .alert-card .alert-meta:nth-of-type(4) {
+      display: inline-block;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      margin-top: 4px;
+    }
+    .alert-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+    }
+    .alert-btn:active { transform: scale(0.97); }
+    .btn-critical {
+      background: linear-gradient(135deg, #ff4757, #ff6b81);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(255, 71, 87, 0.35);
+    }
+    .btn-critical:hover { box-shadow: 0 6px 20px rgba(255, 71, 87, 0.45); }
+    .btn-warning {
+      background: rgba(255, 165, 2, 0.12);
+      color: var(--warning);
+      border: 1px solid rgba(255, 165, 2, 0.4);
+    }
+    .btn-excess {
+      background: linear-gradient(135deg, #a855f7, #c084fc);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.35);
+    }
+    .btn-executed {
+      background: linear-gradient(135deg, #00d4aa, #0099ff);
+      color: #fff;
+      cursor: default;
+    }
+    .recommend-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: rgba(0, 212, 170, 0.08);
+      border: 1px solid rgba(0, 212, 170, 0.25);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      display: none;
+    }
+    .recommend-box.visible { display: block; }
+    .section-block {
+      margin-bottom: 28px;
+      padding: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 14px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th {
+      background: transparent;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr {
+      transition: background var(--transition);
+    }
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { color: var(--primary); }
+    th.sorted { color: var(--primary); }
+    tbody td:first-child {
+      font-weight: 700;
+      color: #fff;
+    }
+    tbody td:nth-child(3) {
+      font-weight: 700;
+      color: #fff;
+    }
+    tbody td:nth-child(4) {
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .status-critical { background: rgba(255, 71, 87, 0.15); color: var(--critical); }
+    .status-warning { background: rgba(255, 165, 2, 0.15); color: var(--warning); }
+    .status-excess { background: rgba(168, 85, 247, 0.15); color: var(--excess); }
+    .status-ok { background: rgba(0, 212, 170, 0.12); color: var(--success); }
+    .obligation-row {
+      display: grid;
+      grid-template-columns: minmax(160px, 2fr) auto auto 72px minmax(140px, 1.4fr) auto;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+    }
+    @media (max-width: 900px) {
+      .obligation-row { grid-template-columns: 1fr; gap: 10px; }
+    }
+    .obligation-row > div:first-child {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .obligation-row > div:first-child::before {
+      content: '📋';
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 153, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .obligation-row strong { color: #fff; font-size: 0.95rem; }
+    .obligation-row > div:nth-child(2) {
+      font-weight: 700;
+      color: #fff;
+    }
+    .obligation-row > div:nth-child(3) {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .obligation-row > div:nth-child(4) {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .coverage-bar-wrap {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .coverage-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .reserve-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      text-align: center;
+      margin-bottom: 28px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    @media (max-width: 700px) {
+      .reserve-stats { grid-template-columns: 1fr; }
+      .reserve-stat { border-right: none !important; border-bottom: 1px solid var(--border); }
+    }
+    .reserve-stat {
+      padding: 24px 16px;
+      position: relative;
+    }
+    .reserve-stat:not(:last-child) {
+      border-right: 1px solid var(--border);
+    }
+    .reserve-stat .lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .reserve-stat .num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .reserve-stat.frozen .num { color: var(--critical); }
+    .reserve-stat.frozen .lbl::before { content: '🔒 '; }
+    .reserve-stat.opt .num { color: var(--secondary); }
+    .reserve-stat.opt .lbl::before { content: '📊 '; }
+    .reserve-stat.free .num {
+      color: var(--primary);
+      font-size: 2.25rem;
+      font-weight: 800;
+      text-shadow: 0 0 24px rgba(0, 212, 170, 0.35);
+    }
+    .reserve-stat.free .lbl::before { content: '✨ '; }
+    .compare-bar-wrap {
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 20px 0;
+    }
+    .compare-bar-current {
+      background: var(--critical);
+      transform-origin: left center;
+      animation: barFill 0.9s ease backwards;
+    }
+    .compare-bar-opt {
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transform-origin: left center;
+      animation: barFill 0.9s ease 0.15s backwards;
+    }
+    .holiday-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 700px) {
+      .holiday-grid { grid-template-columns: 1fr; }
+    }
+    .holiday-card {
+      padding: 18px;
+      background: var(--bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .holiday-card .flag { font-size: 1.2rem; margin-bottom: 8px; }
+    .holiday-card strong { color: #fff; }
+    .recalc-wrap {
+      text-align: center;
+      margin: 32px 0 20px;
+    }
+    .recalc-btn {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px 40px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      background: linear-gradient(90deg, #00d4aa, #0099ff);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(0, 212, 170, 0.3);
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+    .recalc-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 32px rgba(0, 212, 170, 0.45);
+    }
+    .recalc-btn:active { transform: scale(0.98); }
+    .forecast-ts {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+    footer {
+      text-align: center;
+      padding: 28px 20px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.7;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    .no-alerts {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 32px 16px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      display: none;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      color: var(--text-muted);
+    }
+    .chart-tooltip strong { color: #fff; }
+    .chart-container { position: relative; }
+    @keyframes riskPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .risk-point { animation: riskPulse 1.5s infinite; }
+    .panel-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-logo">💰 CashForecaster</div>
+    <p class="sidebar-tagline">Liquidity Intelligence</p>
+    <nav>
+      <ul class="sidebar-nav">
+        <li><a href="#" class="active">🏠 Dashboard</a></li>
+        <li><a href="#">📊 Analytics</a></li>
+        <li><a href="#">🏦 Accounts</a></li>
+        <li><a href="#">🚨 Alerts</a></li>
+        <li><a href="#">⚙️ Settings</a></li>
+        <li><a href="#">🔒 Security</a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-user">
+      <span class="sidebar-user-dot" aria-hidden="true"></span>
+      <span>Treasury Team</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="main-header">
+      <div class="header-greeting">
+        <h2>Welcome Back, Treasury Team 👋</h2>
+        <p>Here's your liquidity status for today</p>
+      </div>
+      <div class="header-actions">
+        <label class="search-bar">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" placeholder="Search accounts..." aria-label="Search accounts" />
+        </label>
+        <button type="button" class="notif-btn" aria-label="Notifications">🔔</button>
+        <div class="live-badge">
+          <span class="live-dot" aria-hidden="true"></span>
+          <strong>● LIVE</strong>
+          <span id="lastUpdated">—</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="app" id="app">
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="two-col">
+      <article class="card chart-wrap">
+        <div class="chart-head">
+          <div>
+            <h2 class="section-title" id="chartTitle">Cash Flow Forecast</h2>
+            <p class="section-sub">14-day predictive model • Updates on Recalculate</p>
+          </div>
+          <div class="chart-toggles" role="group" aria-label="Forecast range">
+            <button type="button">7D</button>
+            <button type="button" class="active">14D</button>
+            <button type="button">30D</button>
+          </div>
+        </div>
+        <div class="chart-legend-static" aria-hidden="true">
+          <span><span class="legend-dot-teal"></span> Forecast</span>
+          <span><span class="legend-dot-band"></span> Uncertainty band</span>
+        </div>
+        <div class="chart-container">
+          <svg class="chart-svg" id="forecastChart" role="img" aria-label="Cash flow forecast chart"></svg>
+          <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+        <div class="chart-legend" id="chartLegend"></div>
+        <div class="risk-banner hidden" id="riskBanner"></div>
+      </article>
+      <aside class="card alerts-panel">
+        <p class="panel-label">Risk Monitor</p>
+        <h2 class="section-title">🚨 Active Alerts</h2>
+        <p class="section-sub" id="alertsSub">Real-time liquidity risk monitoring</p>
+        <div id="alertsList"></div>
+      </aside>
+    </section>
+
+    <section class="card section-block" id="accounts">
+      <p class="panel-label">Treasury</p>
+      <h2 class="section-title">📊 Multi-Account Overview</h2>
+      <p class="section-sub">Click column headers to sort</p>
+      <div style="overflow-x:auto">
+        <table id="accountsTable">
+          <thead>
+            <tr>
+              <th data-sort="bank">Bank</th>
+              <th data-sort="currency">Currency</th>
+              <th data-sort="balance">Current Balance</th>
+              <th data-sort="forecast7">7-Day Forecast</th>
+              <th data-sort="inClearing">In Clearing</th>
+              <th data-sort="rail">Rail</th>
+              <th data-sort="clearingDelay">Delay</th>
+              <th data-sort="minReserve">Min Reserve</th>
+              <th data-sort="status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="accountsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card section-block">
+      <p class="panel-label">Partners</p>
+      <h2 class="section-title">📋 Scheduled Partner Obligations</h2>
+      <p class="section-sub">Settlement stability for clients and partners</p>
+      <div id="obligationsList"></div>
+    </section>
+
+    <section class="card section-block">
+      <p class="panel-label">Optimization</p>
+      <h2 class="section-title">💡 Reserve Optimization</h2>
+      <p class="section-sub">Reduce frozen capital, improve capital efficiency</p>
+      <div class="reserve-stats" id="reserveStats"></div>
+      <div class="compare-bar-wrap" id="compareBar"></div>
+      <p class="section-sub" id="yieldImprovement" style="text-align:center;margin-top:8px"></p>
+    </section>
+
+    <section class="card section-block">
+      <h2 class="section-title">🗓 Upcoming Bank Holidays</h2>
+      <p class="section-sub">Affecting your payment corridors</p>
+      <div class="holiday-grid" id="holidayGrid"></div>
+    </section>
+
+    <div class="recalc-wrap">
+      <button type="button" class="recalc-btn" id="recalcBtn">🔄 Run New Forecast</button>
+      <p class="forecast-ts" id="forecastGenerated"></p>
+    </div>
+
+    <footer>
+      CashForecaster.ai • FinTech &amp; Business Track • SynergyX Hackathon 2025<br />
+      Solving $15M+ frozen capital problem for fintech companies worldwide
+    </footer>
+    </div>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  const accounts = [
+    { id: 1, bank: 'Bank of Lithuania', currency: 'EUR', balance: 12400000, rail: 'SWIFT', clearingDelay: 3, dailyInflow: 650000, dailyOutflow: 800000, minReserve: 3000000 },
+    { id: 2, bank: 'JPMorgan Chase', currency: 'USD', balance: 18200000, rail: 'SEPA', clearingDelay: 1, dailyInflow: 1500000, dailyOutflow: 1200000, minReserve: 3000000 },
+    { id: 3, bank: 'Barclays', currency: 'GBP', balance: 8900000, rail: 'SEPA', clearingDelay: 1, dailyInflow: 420000, dailyOutflow: 400000, minReserve: 3000000 },
+    { id: 4, bank: 'Raiffeisen', currency: 'EUR', balance: 6100000, rail: 'Card', clearingDelay: 5, dailyInflow: 280000, dailyOutflow: 300000, minReserve: 3000000 }
+  ];
+
+  const bankHolidays = {
+    EUR: ['2025-05-19', '2025-06-19', '2025-08-15'],
+    GBP: ['2025-05-26', '2025-08-25'],
+    USD: ['2025-05-26', '2025-07-04']
+  };
+
+  const scheduledObligations = [
+    { name: 'Merchant payouts', amount: 2400000, dueDays: 2, currency: 'EUR' },
+    { name: 'Cashback distribution', amount: 380000, dueDays: 3, currency: 'USD' },
+    { name: 'Partner settlement — Visa', amount: 1100000, dueDays: 5, currency: 'GBP' },
+    { name: 'Acquiring reconciliation', amount: 760000, dueDays: 1, currency: 'EUR' }
+  ];
+
+  const CURRENCY_SYMBOL = { USD: '$', EUR: '€', GBP: '£' };
+  const FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧' };
+
+  let state = {
+    forecasts: {},
+    alerts: [],
+    rebalancing: null,
+    reserves: null,
+    obligations: [],
+    chartAccountId: null,
+    sortKey: 'bank',
+    sortDir: 1
+  };
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function toDateStr(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function formatMoney(amount, currency) {
+    const sym = currency ? (CURRENCY_SYMBOL[currency] || '$') : '$';
+    const abs = Math.abs(amount);
+    const sign = amount < 0 ? '-' : '';
+    if (abs >= 1e6) return sign + sym + (abs / 1e6).toFixed(1) + 'M';
+    if (abs >= 1e3) return sign + sym + Math.round(abs / 1e3).toLocaleString() + 'K';
+    return sign + sym + Math.round(abs).toLocaleString();
+  }
+
+  function formatFull(amount, currency) {
+    const sym = CURRENCY_SYMBOL[currency] || '$';
+    return sym + Math.round(amount).toLocaleString();
+  }
+
+  function isFriday(date) {
+    return ((date.getDay() + 6) % 7) === 4;
+  }
+
+  function isMerchantPayoutDay(date) {
+    return date.getDate() >= 28;
+  }
+
+  function getOutflowForDay(account, date) {
+    let outflow = account.dailyOutflow;
+    if (isMerchantPayoutDay(date)) outflow *= 1.8;
+    return outflow;
+  }
+
+  function forecastBalance(account, days) {
+    days = days || 14;
+    const results = [];
+    let balance = account.balance;
+    const holidays = new Set(bankHolidays[account.currency] || []);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let carriedInflow = 0;
+    const inflowHistory = [];
+
+    for (let day = 0; day < days; day++) {
+      const date = new Date(today);
+      date.setDate(date.getDate() + day);
+      const dateStr = toDateStr(date);
+      const isHoliday = holidays.has(dateStr);
+
+      let inflow = account.dailyInflow;
+      let outflow = getOutflowForDay(account, date);
+
+      const variance = 1 + (Math.random() * 0.3 - 0.15);
+      inflow *= variance;
+      outflow *= variance;
+
+      if (isFriday(date)) inflow *= 1.4;
+
+      if (isHoliday) {
+        carriedInflow += inflow;
+        inflow = 0;
+      } else {
+        inflow += carriedInflow;
+        carriedInflow = 0;
+      }
+
+      balance += inflow - outflow;
+      inflowHistory.push(inflow);
+
+      const clearingSum = inflowHistory
+        .slice(-account.clearingDelay)
+        .reduce(function (s, v) { return s + v; }, 0);
+
+      const yhat = balance - clearingSum;
+      const yhat_upper = yhat * 1.12;
+      const yhat_lower = yhat * 0.88;
+
+      results.push({
+        day: day,
+        date: dateStr,
+        yhat: yhat,
+        yhat_upper: yhat_upper,
+        yhat_lower: yhat_lower,
+        isHoliday: isHoliday,
+        inflow: inflow,
+        outflow: outflow
+      });
+    }
+    return results;
+  }
+
+  function inferRootCause(account, forecast, breachDay) {
+    const row = forecast[breachDay];
+    if (!row) return 'Elevated outflows vs inflows';
+    if (row.isHoliday) return 'Bank holiday delays inflow — reduced available liquidity';
+    if (isMerchantPayoutDay(new Date(row.date))) return 'Merchant payout cycle (days 28–31) spikes outflow';
+    if (account.clearingDelay >= 3) return 'SWIFT/card clearing delay — funds in transit';
+    if (row.outflow > account.dailyInflow * 1.2) return 'Net outflow exceeds daily inflow';
+    return 'Projected net drain below minimum reserve';
+  }
+
+  function generateAlerts(accts) {
+    const alerts = [];
+    accts.forEach(function (account) {
+      const forecast = state.forecasts[account.id] || forecastBalance(account, 14);
+      state.forecasts[account.id] = forecast;
+
+      let criticalDone = false;
+      let warningDone = false;
+      let excessDone = false;
+
+      forecast.forEach(function (row) {
+        if (!criticalDone && row.day <= 3 && row.yhat_lower < account.minReserve) {
+          alerts.push({
+            accountId: account.id,
+            bank: account.bank,
+            currency: account.currency,
+            rail: account.rail,
+            clearingDelay: account.clearingDelay,
+            severity: 'CRITICAL',
+            dayUntil: row.day,
+            shortfallAmount: account.minReserve - row.yhat_lower,
+            excessAmount: 0,
+            rootCause: inferRootCause(account, forecast, row.day),
+            holidayDate: row.isHoliday ? row.date : null,
+            forecast: forecast
+          });
+          criticalDone = true;
+        }
+      });
+
+      forecast.forEach(function (row) {
+        if (!warningDone && row.day >= 4 && row.day <= 7 && row.yhat_lower < account.minReserve) {
+          alerts.push({
+            accountId: account.id,
+            bank: account.bank,
+            currency: account.currency,
+            rail: account.rail,
+            clearingDelay: account.clearingDelay,
+            severity: 'WARNING',
+            dayUntil: row.day,
+            shortfallAmount: account.minReserve - row.yhat_lower,
+            excessAmount: 0,
+            rootCause: inferRootCause(account, forecast, row.day),
+            holidayDate: row.isHoliday ? row.date : null,
+            forecast: forecast
+          });
+          warningDone = true;
+        }
+      });
+
+      forecast.forEach(function (row) {
+        if (!excessDone && row.yhat > account.minReserve * 4) {
+          const excessAmount = row.yhat - account.minReserve * 2;
+          alerts.push({
+            accountId: account.id,
+            bank: account.bank,
+            currency: account.currency,
+            rail: account.rail,
+            clearingDelay: account.clearingDelay,
+            severity: 'EXCESS',
+            dayUntil: row.day,
+            shortfallAmount: 0,
+            excessAmount: excessAmount,
+            rootCause: 'Idle capital above 4× minimum reserve',
+            holidayDate: null,
+            forecast: forecast
+          });
+          excessDone = true;
+        }
+      });
+    });
+    return alerts;
+  }
+
+  function generateRebalancing(alerts) {
+    const critical = alerts.find(function (a) { return a.severity === 'CRITICAL'; });
+    const excess = alerts.find(function (a) { return a.severity === 'EXCESS'; });
+    if (!critical || !excess) return null;
+    const fromAcc = accounts.find(function (a) { return a.id === excess.accountId; });
+    const toAcc = accounts.find(function (a) { return a.id === critical.accountId; });
+    if (!fromAcc || !toAcc) return null;
+    const transferAmount = excess.excessAmount;
+    return {
+      from: fromAcc.bank,
+      to: toAcc.bank,
+      fromCurrency: fromAcc.currency,
+      toCurrency: toAcc.currency,
+      amount: transferAmount,
+      fee: transferAmount * 0.001,
+      daysEliminated: 14 - critical.dayUntil
+    };
+  }
+
+  function optimizeReserves(accts) {
+    let currentFrozen = 0;
+    let optimizedReserve = 0;
+    accts.forEach(function (account) {
+      const threshold = account.minReserve * 1.5;
+      if (account.balance > threshold) {
+        currentFrozen += account.balance - threshold;
+      }
+      let maxOutflow = account.dailyOutflow;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(today);
+        d.setDate(d.getDate() + i);
+        maxOutflow = Math.max(maxOutflow, getOutflowForDay(account, d));
+      }
+      const dynamicMin = Math.max(
+        account.minReserve * 0.55,
+        account.minReserve * 0.35 + (maxOutflow * account.clearingDelay) / 5
+      );
+      optimizedReserve += dynamicMin;
+    });
+    const savings = Math.max(0, currentFrozen - optimizedReserve);
+    return {
+      currentFrozen: currentFrozen,
+      optimizedReserve: optimizedReserve,
+      savings: savings
+    };
+  }
+
+  function checkObligations(obligations, accts) {
+    return obligations.map(function (ob) {
+      const account = accts.find(function (a) { return a.currency === ob.currency; });
+      if (!account) {
+        return Object.assign({}, ob, {
+          coverageRatio: 0,
+          status: 'AT_RISK',
+          shortfall: ob.amount,
+          forecastedBalance: 0
+        });
+      }
+      const forecast = state.forecasts[account.id] || forecastBalance(account, 14);
+      const idx = Math.min(ob.dueDays, forecast.length - 1);
+      const forecastedBalance = forecast[idx].yhat;
+      const coverageRatio = forecastedBalance / ob.amount;
+      const status = coverageRatio >= 1.0 ? 'COVERED' : 'AT_RISK';
+      const shortfall = Math.max(0, ob.amount - forecastedBalance);
+      return Object.assign({}, ob, {
+        coverageRatio: coverageRatio,
+        status: status,
+        shortfall: shortfall,
+        forecastedBalance: forecastedBalance,
+        accountBank: account.bank
+      });
+    });
+  }
+
+  function getAccountStatus(account) {
+    const alert = state.alerts.find(function (a) { return a.accountId === account.id; });
+    if (!alert) return { label: '🟢 OK', class: 'status-ok', order: 0 };
+    if (alert.severity === 'CRITICAL') return { label: '🔴 CRITICAL', class: 'status-critical', order: 3 };
+    if (alert.severity === 'WARNING') return { label: '🟡 WARNING', class: 'status-warning', order: 2 };
+    if (alert.severity === 'EXCESS') return { label: '🟣 EXCESS', class: 'status-excess', order: 1 };
+    return { label: '🟢 OK', class: 'status-ok', order: 0 };
+  }
+
+  function getUpcomingHolidays(limit) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const all = [];
+    Object.keys(bankHolidays).forEach(function (currency) {
+      bankHolidays[currency].forEach(function (dateStr) {
+        const d = new Date(dateStr + 'T12:00:00');
+        if (d >= today) {
+          const acc = accounts.find(function (a) { return a.currency === currency; });
+          all.push({
+            currency: currency,
+            date: dateStr,
+            dateObj: d,
+            inflowAtRisk: acc ? acc.dailyInflow : 0
+          });
+        }
+      });
+    });
+    all.sort(function (a, b) { return a.dateObj - b.dateObj; });
+    return all.slice(0, limit || 3);
+  }
+
+  function runForecast() {
+    state.forecasts = {};
+    accounts.forEach(function (a) {
+      state.forecasts[a.id] = forecastBalance(a, 14);
+    });
+    state.alerts = generateAlerts(accounts);
+    state.rebalancing = generateRebalancing(state.alerts);
+    state.reserves = optimizeReserves(accounts);
+    state.obligations = checkObligations(scheduledObligations, accounts);
+
+    const critical = state.alerts.find(function (a) { return a.severity === 'CRITICAL'; });
+    state.chartAccountId = critical
+      ? critical.accountId
+      : (state.alerts[0] ? state.alerts[0].accountId : accounts[0].id);
+
+    renderAll();
+    document.getElementById('forecastGenerated').textContent =
+      'Forecast generated at ' + new Date().toLocaleString();
+    document.getElementById('lastUpdated').textContent =
+      'Last updated: ' + new Date().toLocaleTimeString();
+  }
+
+  function renderKpis() {
+    const totalLiquidity = accounts.reduce(function (s, a) { return s + a.balance; }, 0);
+    const currencies = new Set(accounts.map(function (a) { return a.currency; }));
+    const inClearing = accounts.reduce(function (s, a) {
+      return s + a.dailyInflow * a.clearingDelay;
+    }, 0);
+    const criticalCount = state.alerts.filter(function (a) { return a.severity === 'CRITICAL'; }).length;
+    const warningCount = state.alerts.filter(function (a) { return a.severity === 'WARNING'; }).length;
+    const alertTotal = criticalCount + warningCount;
+    const savings = state.reserves.savings;
+
+    const kpiClass = criticalCount > 0 ? 'kpi-red' : (warningCount > 0 ? 'kpi-amber' : 'kpi-green');
+
+    document.getElementById('kpiGrid').innerHTML =
+      '<div class="card kpi-card kpi-green">' +
+        '<div class="label">Total Liquidity</div>' +
+        '<div class="value">' + formatMoney(totalLiquidity, 'USD') + '</div>' +
+        '<div class="sub">across ' + accounts.length + ' accounts ' + currencies.size + ' currencies</div>' +
+      '</div>' +
+      '<div class="card kpi-card kpi-blue">' +
+        '<div class="label">In Clearing (Frozen in Transit)</div>' +
+        '<div class="value">' + formatMoney(inClearing, 'USD') + '</div>' +
+        '<div class="sub">arriving in 1-5 days • SEPA/SWIFT/Card</div>' +
+      '</div>' +
+      '<div class="card kpi-card ' + (alertTotal ? kpiClass : 'kpi-green') + '">' +
+        '<div class="label">Active Alerts</div>' +
+        '<div class="value">' + alertTotal + '</div>' +
+        '<div class="sub">' + criticalCount + ' critical • ' + warningCount + ' warnings</div>' +
+      '</div>' +
+      '<div class="card kpi-card kpi-purple">' +
+        '<div class="label">Capital Freed by Optimization</div>' +
+        '<div class="value">' + formatMoney(savings, 'USD') + '</div>' +
+        '<div class="sub">potential annual yield gain</div>' +
+      '</div>';
+  }
+
+  function drawChart() {
+    const account = accounts.find(function (a) { return a.id === state.chartAccountId; });
+    if (!account) return;
+    const forecast = state.forecasts[account.id];
+    const svg = document.getElementById('forecastChart');
+    const W = svg.clientWidth || 600;
+    const H = 280;
+    const pad = { top: 24, right: 20, bottom: 36, left: 58 };
+    const innerW = W - pad.left - pad.right;
+    const innerH = H - pad.top - pad.bottom;
+
+    const vals = forecast.flatMap(function (r) {
+      return [r.yhat_upper, r.yhat_lower, account.minReserve];
+    });
+    const minY = Math.min.apply(null, vals) * 0.92;
+    const maxY = Math.max.apply(null, vals) * 1.05;
+
+    function xPos(i) { return pad.left + (i / 13) * innerW; }
+    function yPos(v) { return pad.top + innerH - ((v - minY) / (maxY - minY)) * innerH; }
+
+    let riskDay = -1;
+    let riskY = 0;
+    for (let i = 0; i < forecast.length; i++) {
+      if (forecast[i].yhat_lower < account.minReserve) {
+        riskDay = i;
+        riskY = forecast[i].yhat_lower;
+        break;
+      }
+    }
+
+    let html = '';
+    html += '<rect width="' + W + '" height="' + H + '" fill="transparent"/>';
+
+    forecast.forEach(function (row, i) {
+      if (!row.isHoliday) return;
+      const x0 = i > 0 ? (xPos(i - 1) + xPos(i)) / 2 : pad.left;
+      const x1 = i < 13 ? (xPos(i) + xPos(i + 1)) / 2 : pad.left + innerW;
+      html += '<rect x="' + x0 + '" y="' + pad.top + '" width="' + (x1 - x0) + '" height="' + innerH + '" fill="rgba(148,163,184,0.12)"/>';
+      html += '<text x="' + xPos(i) + '" y="' + (pad.top + 14) + '" fill="#94a3b8" font-size="10" text-anchor="middle">🗓</text>';
+    });
+
+    const upperPts = forecast.map(function (r, i) { return xPos(i) + ',' + yPos(r.yhat_upper); }).join(' ');
+    const lowerPts = forecast.map(function (r, i) { return xPos(i) + ',' + yPos(r.yhat_lower); }).join(' ');
+    const lowerRev = forecast.slice().reverse().map(function (r, i, arr) {
+      const idx = 13 - i;
+      return xPos(idx) + ',' + yPos(forecast[idx].yhat_lower);
+    }).join(' ');
+    html += '<polygon points="' + upperPts + ' ' + lowerRev + '" fill="rgba(59,130,246,0.2)" stroke="none"/>';
+
+    const linePts = forecast.map(function (r, i) { return xPos(i) + ',' + yPos(r.yhat); }).join(' ');
+    html += '<polyline points="' + linePts + '" fill="none" stroke="#3b82f6" stroke-width="2"/>';
+
+    const minYLine = yPos(account.minReserve);
+    html += '<line x1="' + pad.left + '" y1="' + minYLine + '" x2="' + (pad.left + innerW) + '" y2="' + minYLine + '" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,4"/>';
+    html += '<text x="' + (pad.left + innerW - 4) + '" y="' + (minYLine - 6) + '" fill="#ef4444" font-size="10" text-anchor="end">Min Reserve ' + formatMoney(account.minReserve, account.currency) + '</text>';
+
+    html += '<line x1="' + xPos(0) + '" y1="' + pad.top + '" x2="' + xPos(0) + '" y2="' + (pad.top + innerH) + '" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="4,4"/>';
+    html += '<text x="' + xPos(0) + '" y="' + (H - 8) + '" fill="#94a3b8" font-size="10" text-anchor="middle">Today</text>';
+
+    if (riskDay >= 0) {
+      html += '<circle class="risk-point" cx="' + xPos(riskDay) + '" cy="' + yPos(riskY) + '" r="6" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>';
+    }
+
+    for (let i = 0; i < 14; i++) {
+      const label = i === 0 ? 'Today' : '+' + i;
+      html += '<text x="' + xPos(i) + '" y="' + (H - 8) + '" fill="#94a3b8" font-size="9" text-anchor="middle">' + label + '</text>';
+    }
+
+    const yTicks = 4;
+    for (let t = 0; t <= yTicks; t++) {
+      const v = minY + (t / yTicks) * (maxY - minY);
+      const y = yPos(v);
+      html += '<line x1="' + pad.left + '" y1="' + y + '" x2="' + (pad.left + innerW) + '" y2="' + y + '" stroke="#2a3050" stroke-width="0.5"/>';
+      html += '<text x="' + (pad.left - 6) + '" y="' + (y + 4) + '" fill="#94a3b8" font-size="9" text-anchor="end">' + formatMoney(v, account.currency) + '</text>';
+    }
+
+    forecast.forEach(function (row, i) {
+      html += '<circle class="chart-hit" data-day="' + i + '" cx="' + xPos(i) + '" cy="' + yPos(row.yhat) + '" r="12" fill="transparent" style="cursor:crosshair"/>';
+    });
+
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.innerHTML = html;
+
+    document.getElementById('chartTitle').textContent =
+      'Cash Flow Forecast — ' + account.bank + ' (' + account.currency + ')';
+
+    const banner = document.getElementById('riskBanner');
+    if (riskDay >= 0) {
+      const shortfall = account.minReserve - riskY;
+      banner.className = 'risk-banner';
+      banner.textContent =
+        '🔴 Risk detected on Day ' + riskDay + ': projected balance may fall to ' +
+        formatFull(riskY, account.currency) + ' — ' +
+        formatFull(shortfall, account.currency) + ' below minimum reserve';
+    } else {
+      banner.className = 'risk-banner hidden';
+    }
+
+    document.getElementById('chartLegend').innerHTML =
+      '<span class="legend-item"><span class="legend-swatch" style="background:#3b82f6"></span>Forecast</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:rgba(59,130,246,0.4);height:10px"></span>Uncertainty</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>Min Reserve</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#94a3b8"></span>Holiday</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#ef4444;border-radius:50%;width:8px;height:8px"></span>Risk Point</span>';
+
+    svg.onmousemove = function (e) {
+      const rect = svg.getBoundingClientRect();
+      const scaleX = W / rect.width;
+      const mx = (e.clientX - rect.left) * scaleX;
+      let nearest = 0;
+      let minDist = Infinity;
+      forecast.forEach(function (_, i) {
+        const d = Math.abs(xPos(i) - mx);
+        if (d < minDist) { minDist = d; nearest = i; }
+      });
+      const row = forecast[nearest];
+      const risk = row.yhat_lower < account.minReserve ? 'HIGH' : (row.yhat_lower < account.minReserve * 1.2 ? 'MEDIUM' : 'LOW');
+      const tip = document.getElementById('chartTooltip');
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX - rect.left + 12) + 'px';
+      tip.style.top = (e.clientY - rect.top - 40) + 'px';
+      tip.innerHTML =
+        '<strong>Day ' + nearest + '</strong> (' + row.date + ')<br/>' +
+        'Balance: ' + formatFull(row.yhat, account.currency) + '<br/>' +
+        'Risk: ' + risk;
+    };
+    svg.onmouseleave = function () {
+      document.getElementById('chartTooltip').style.display = 'none';
+    };
+  }
+
+  function renderAlerts() {
+    const list = document.getElementById('alertsList');
+    if (!state.alerts.length) {
+      list.innerHTML = '<p class="no-alerts">No active alerts — all accounts within reserve targets.</p>';
+      return;
+    }
+    const rb = state.rebalancing;
+    list.innerHTML = state.alerts.map(function (alert, idx) {
+      const cls = alert.severity.toLowerCase();
+      let body = '';
+      if (alert.severity === 'CRITICAL' || alert.severity === 'WARNING') {
+        body =
+          '<div class="alert-bank">' + alert.bank + ' · ' + alert.currency + '</div>' +
+          '<p class="alert-meta">Projected shortfall: <strong>' + formatFull(alert.shortfallAmount, alert.currency) + '</strong></p>' +
+          '<p class="alert-meta">In ' + alert.dayUntil + ' days • Root cause: ' + alert.rootCause + '</p>' +
+          '<p class="alert-meta">Clearing delay: ' + alert.clearingDelay + ' days (' + alert.rail + ')</p>';
+        if (alert.holidayDate) {
+          body += '<p class="alert-meta">🗓 Bank holiday on ' + alert.holidayDate + ' delays inflow</p>';
+        }
+        const btnLabel = alert.severity === 'CRITICAL' ? '⚡ APPROVE REBALANCING' : 'PREPARE ACTION';
+        const btnClass = alert.severity === 'CRITICAL' ? 'btn-critical' : 'btn-warning';
+        body +=
+          '<button type="button" class="alert-btn ' + btnClass + '" data-alert-idx="' + idx + '">' + btnLabel + '</button>' +
+          '<div class="recommend-box" id="rec-' + idx + '"></div>';
+      } else {
+        const dailyOpp = alert.excessAmount * 0.00015;
+        body =
+          '<div class="alert-bank">' + alert.bank + ' · ' + alert.currency + '</div>' +
+          '<p class="alert-meta">Idle capital: <strong>' + formatFull(alert.excessAmount, alert.currency) + '</strong></p>' +
+          '<p class="alert-meta">Estimated daily opportunity cost: ' + formatFull(dailyOpp, alert.currency) + '</p>' +
+          '<button type="button" class="alert-btn btn-excess" data-excess-idx="' + idx + '">💹 OPTIMIZE</button>' +
+          '<div class="recommend-box" id="excess-rec-' + idx + '"></div>';
+      }
+      const badgeClass = 'badge-' + cls;
+      const badgeText = alert.severity === 'EXCESS' ? 'EXCESS CAPITAL' : alert.severity;
+      return '<div class="alert-card ' + cls + '">' +
+        '<span class="badge ' + badgeClass + '">' + badgeText + '</span>' + body + '</div>';
+    }).join('');
+
+    list.querySelectorAll('[data-alert-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = parseInt(btn.getAttribute('data-alert-idx'), 10);
+        const alert = state.alerts[idx];
+        const box = document.getElementById('rec-' + idx);
+        btn.textContent = '✓ EXECUTED';
+        btn.className = 'alert-btn btn-executed';
+        btn.disabled = true;
+        if (rb && alert.severity === 'CRITICAL') {
+          const overdraftSaved = rb.amount * 0.05 / 365 * rb.daysEliminated;
+          box.innerHTML =
+            'Transfer ' + formatFull(rb.amount, rb.fromCurrency) + ' from ' + rb.from + ' (' + rb.fromCurrency + ') ' +
+            'to ' + rb.to + ' (' + rb.toCurrency + ')<br/>' +
+            'Fee: ' + formatFull(rb.fee, rb.fromCurrency) + '<br/>' +
+            'Risk eliminated: ' + rb.daysEliminated + ' days<br/>' +
+            'Overdraft cost avoided: ~' + formatFull(overdraftSaved, rb.toCurrency);
+          box.classList.add('visible');
+        } else if (alert.severity === 'WARNING') {
+          box.innerHTML = 'Prepare internal transfer and monitor clearing windows for ' + alert.bank + '.';
+          box.classList.add('visible');
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-excess-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = parseInt(btn.getAttribute('data-excess-idx'), 10);
+        const alert = state.alerts[idx];
+        const box = document.getElementById('excess-rec-' + idx);
+        const daily = alert.excessAmount * 0.00015;
+        const annual = alert.excessAmount * 0.055;
+        box.innerHTML =
+          'Placed ' + formatFull(alert.excessAmount, alert.currency) + ' in overnight deposit<br/>' +
+          'Daily yield: ' + formatFull(daily, alert.currency) + '<br/>' +
+          'Annual yield at this rate: ' + formatFull(annual, alert.currency);
+        box.classList.add('visible');
+        btn.textContent = '✓ OPTIMIZED';
+        btn.disabled = true;
+      });
+    });
+  }
+
+  function renderAccountsTable() {
+    const rows = accounts.map(function (account) {
+      const forecast = state.forecasts[account.id];
+      const day7 = forecast[Math.min(6, forecast.length - 1)].yhat;
+      const inClearing = account.dailyInflow * account.clearingDelay;
+      const status = getAccountStatus(account);
+      return {
+        bank: account.bank,
+        currency: account.currency,
+        balance: account.balance,
+        forecast7: day7,
+        inClearing: inClearing,
+        rail: account.rail,
+        clearingDelay: account.clearingDelay,
+        minReserve: account.minReserve,
+        status: status,
+        statusOrder: status.order
+      };
+    });
+
+    rows.sort(function (a, b) {
+      const key = state.sortKey;
+      let va = a[key];
+      let vb = b[key];
+      if (key === 'status') {
+        va = a.statusOrder;
+        vb = b.statusOrder;
+      }
+      if (typeof va === 'string') return state.sortDir * va.localeCompare(vb);
+      return state.sortDir * (va - vb);
+    });
+
+    document.getElementById('accountsBody').innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td>' + r.bank + '</td>' +
+        '<td>' + r.currency + '</td>' +
+        '<td>' + formatFull(r.balance, r.currency) + '</td>' +
+        '<td>' + formatFull(r.forecast7, r.currency) + '</td>' +
+        '<td>' + formatFull(r.inClearing, r.currency) + '</td>' +
+        '<td>' + r.rail + '</td>' +
+        '<td>' + r.clearingDelay + 'd</td>' +
+        '<td>' + formatFull(r.minReserve, r.currency) + '</td>' +
+        '<td><span class="status-badge ' + r.status.class + '">' + r.status.label + '</span></td>' +
+      '</tr>';
+    }).join('');
+
+    document.querySelectorAll('#accountsTable th').forEach(function (th) {
+      const key = th.getAttribute('data-sort');
+      th.classList.toggle('sorted', key === state.sortKey);
+    });
+  }
+
+  function renderObligations() {
+    document.getElementById('obligationsList').innerHTML = state.obligations.map(function (ob) {
+      const pct = Math.min(150, Math.round(ob.coverageRatio * 100));
+      const barColor = ob.coverageRatio >= 1 ? 'var(--success)' : 'var(--critical)';
+      const badge = ob.status === 'COVERED'
+        ? '<span class="status-badge status-ok">✅ COVERED</span>'
+        : '<span class="status-badge status-critical">⚠️ AT RISK</span>';
+      const shortfallHtml = ob.status === 'AT_RISK'
+        ? '<span style="color:var(--critical);font-size:0.8rem">Shortfall: ' + formatFull(ob.shortfall, ob.currency) + '</span>'
+        : '';
+      return '<div class="obligation-row">' +
+        '<div><strong>' + ob.name + '</strong></div>' +
+        '<div>' + formatFull(ob.amount, ob.currency) + '</div>' +
+        '<div>Due in ' + ob.dueDays + ' days</div>' +
+        '<div>' + ob.currency + '</div>' +
+        '<div><div class="coverage-bar-wrap"><div class="coverage-bar" style="width:' + pct + '%;background:' + barColor + '"></div></div>' +
+        '<span style="font-size:0.75rem;color:var(--text-muted)">' + pct + '% coverage</span></div>' +
+        '<div>' + badge + shortfallHtml + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderReserves() {
+    const r = state.reserves;
+    document.getElementById('reserveStats').innerHTML =
+      '<div class="reserve-stat frozen"><div class="lbl">Current Frozen Reserves</div><div class="num">' + formatMoney(r.currentFrozen, 'USD') + '</div></div>' +
+      '<div class="reserve-stat opt"><div class="lbl">Optimized Reserve Needed</div><div class="num">' + formatMoney(r.optimizedReserve, 'USD') + '</div></div>' +
+      '<div class="reserve-stat free"><div class="lbl">Capital You Can Free</div><div class="num">' + formatMoney(r.savings, 'USD') + '</div></div>';
+
+    const maxBar = Math.max(r.currentFrozen, r.optimizedReserve, 1);
+    const curPct = (r.currentFrozen / maxBar) * 100;
+    const optPct = (r.optimizedReserve / maxBar) * 100;
+    document.getElementById('compareBar').innerHTML =
+      '<div class="compare-bar-current" style="width:' + curPct + '%" title="Current frozen"></div>' +
+      '<div class="compare-bar-opt" style="width:' + optPct + '%" title="Optimized"></div>';
+
+    document.getElementById('yieldImprovement').textContent =
+      'By optimizing reserves, annual yield improvement: ~' + formatMoney(r.savings * 0.055, 'USD');
+  }
+
+  function renderHolidays() {
+    const upcoming = getUpcomingHolidays(3);
+    document.getElementById('holidayGrid').innerHTML = upcoming.map(function (h) {
+      return '<div class="holiday-card">' +
+        '<div class="flag">' + (FLAG[h.currency] || '🏦') + ' ' + h.currency + '</div>' +
+        '<div><strong>' + h.date + '</strong></div>' +
+        '<p style="margin-top:8px;color:var(--text-muted)">Impact: Inflow delayed by 1 day — ' +
+        formatFull(h.inflowAtRisk, h.currency) + ' at risk</p>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderAll() {
+    renderKpis();
+    drawChart();
+    renderAlerts();
+    renderAccountsTable();
+    renderObligations();
+    renderReserves();
+    renderHolidays();
+  }
+
+  document.getElementById('recalcBtn').addEventListener('click', runForecast);
+
+  document.querySelectorAll('#accountsTable th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      const key = th.getAttribute('data-sort');
+      if (state.sortKey === key) state.sortDir *= -1;
+      else { state.sortKey = key; state.sortDir = 1; }
+      renderAccountsTable();
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    if (state.forecasts[accounts[0].id]) drawChart();
+  });
+
+  runForecast();
+})();
+  </script>
+</body>
+</html>
